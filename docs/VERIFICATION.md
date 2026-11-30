@@ -1,5 +1,27 @@
 # Verification report
 
+## Clean-toolchain rebuild of `master` `ee53d46` (Victorious Framework, 2026-11-30)
+
+Run in a fresh Linux x86_64 container with OpenJDK 21, Android SDK 36 / build-tools 36.0.0 / NDK 29.0.13113456 (the `-beta1` revision
+that `sdkmanager` serves under that version) / CMake 3.31.6, installed with the `sdkmanager` line in [TOOLCHAIN.md](TOOLCHAIN.md).
+
+| Check | Result |
+|---|---|
+| `./gradlew :bridge-core:test` | 127 tests, 0 failures, 0 errors, 0 skipped (counted from the JUnit XML) |
+| `./gradlew :manager:assembleDebug :manager:assembleRelease` | both built from a clean checkout; release is unsigned |
+| `:manager:lintDebug :server:lintDebug :bridge-sdk:lintDebug` | no new issues against the committed baselines |
+| `bash scripts/verify-apk.sh`, `bash scripts/release-artifacts.sh` | passed; debug labelled DEBUG-SIGNED, release labelled UNSIGNED, `SHA256SUMS` and `BUILD-INFO.txt` written |
+| `apksigner verify --print-certs` (debug) | signer `CN=ShizukuV Debug Only`, SHA-256 `0152ad3e...3cfb`, equal to `keystore/shizukuv-debug.keystore` |
+| `aapt2 dump badging` (debug) | package `com.victorious.shizukuv`, label `ShizukuV`, versionCode 59, minSdk 24, targetSdk 36, `locales: '--_--'` only |
+| `apksigner verify` (release) | `DOES NOT VERIFY` (no signature); expected for an unsigned APK |
+
+Gradle failed once on `dev.rikka.hidden:compat:4.4.0` and once on the Kotlin plugin because Maven Central answered HTTP 429 through the
+shared egress proxy; an immediate rerun succeeded without any change. No source file was modified to get these results.
+
+**Still not verified**: everything in the earlier "Not verified" lists. In particular nothing has been installed or run on a device or
+emulator, and the GitHub Actions workflow has not been observed running. **Release blocker unchanged**: there is still no production
+signing key, so there is no installable release APK.
+
 ## Optional root module (`module/`, see [ROOT-MODULE.md](ROOT-MODULE.md))
 
 Run on Linux x86_64, OpenJDK 21, ShellCheck 0.11.0, dash, Android SDK 36 / build-tools 36.0.0 / NDK 29.0.13113456 / CMake 3.31.6.
