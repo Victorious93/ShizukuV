@@ -111,7 +111,7 @@ workflow. Install, uninstall and troubleshooting: [docs/ROOT-MODULE.md](docs/ROO
 - Revoke-all, activity history, diagnostics and settings profiles; a pure-JVM `bridge-core` with unit tests.
 
 Details: [User manual](docs/USER_MANUAL.md) · [Architecture](docs/ARCHITECTURE.md) · [Integration / SDK](docs/INTEGRATION.md) ·
-[Compatibility](docs/COMPATIBILITY.md) · [Migration from Shizuku](docs/MIGRATION.md) · [Optional root module](docs/ROOT-MODULE.md) · [Toolchain](docs/TOOLCHAIN.md) ·
+[Compatibility](docs/COMPATIBILITY.md) · [Migration from Shizuku](docs/MIGRATION.md) · [Optional root module](docs/ROOT-MODULE.md) · [Toolchain](docs/TOOLCHAIN.md) · [Release signing](docs/RELEASE-SIGNING.md) ·
 [Verification report](docs/VERIFICATION.md)
 
 | Role | Project |
