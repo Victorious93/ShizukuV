@@ -1,0 +1,35 @@
+// Victorious Framework: on-device test harness for the controlled API (docs/DEVICE-TEST-PLAN.md, section 9).
+// A test tool, not a product: it depends only on :bridge-sdk so it exercises exactly what client apps use, it is
+// signed with the committed public debug key, and it is never part of scripts/release-artifacts.sh output.
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace 'ai.victorious.bridge.harness'
+    defaultConfig {
+        applicationId "${rootProject.ext.bridgeApplicationId}.harness"
+        versionCode rootProject.ext.versionCode
+        versionName rootProject.ext.versionName
+    }
+    signingConfigs {
+        debug {
+            storeFile rootProject.file('keystore/shizukuv-debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+    buildFeatures {
+        buildConfig = false
+    }
+    kotlinOptions {
+        jvmTarget = "21"
+    }
+}
+
+dependencies {
+    implementation project(':bridge-sdk')
+    testImplementation 'junit:junit:4.13.2'
+}

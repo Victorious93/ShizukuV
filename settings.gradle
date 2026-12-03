@@ -45,6 +45,7 @@ include ':manager'
 include ':common'
 include ':bridge-core'
 include ':bridge-sdk'
+include ':harness'
 
 def root = "api"
 

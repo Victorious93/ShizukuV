@@ -22,6 +22,20 @@ shared egress proxy; an immediate rerun succeeded without any change. No source 
 emulator, and the GitHub Actions workflow has not been observed running. **Release blocker unchanged**: there is still no production
 signing key, so there is no installable release APK.
 
+## On-device harness `:harness` (Victorious Framework, 2026-12-03)
+
+Same toolchain as the section above. Built from a clean checkout (`./gradlew clean :harness:assembleDebug :harness:testDebugUnitTest :harness:lintDebug :bridge-core:test`).
+
+| Check | Result |
+|---|---|
+| `:harness:testDebugUnitTest` | 17 tests, 0 failures (`ArgParserTest` 11, `PresetsTest` 6: arguments parse, no preset disables a package, no destructive command) |
+| `:harness:lintDebug` | no issues |
+| `:bridge-core:test` | 127 tests, 0 failures (`IdentityConsistencyTest` still passes with the new module) |
+| `aapt2 dump badging`, `apksigner verify` | package `com.victorious.shizukuv.harness`, launchable `MainActivity`, no `uses-permission`; signer = committed debug key `0152ad3e...3cfb` |
+
+**Not verified**: the harness has never been installed or run. The Activity, its Binder calls, the listeners and the screen layout are
+compiled only; the unit tests cover the pure logic. It exists so that the controlled-API phases of [DEVICE-TEST-PLAN.md](DEVICE-TEST-PLAN.md) can be run.
+
 ## Optional root module (`module/`, see [ROOT-MODULE.md](ROOT-MODULE.md))
 
 Run on Linux x86_64, OpenJDK 21, ShellCheck 0.11.0, dash, Android SDK 36 / build-tools 36.0.0 / NDK 29.0.13113456 / CMake 3.31.6.

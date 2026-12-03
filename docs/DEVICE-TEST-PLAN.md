@@ -6,9 +6,9 @@
 
 ## 0. Read this first: two blockers
 
-1. **There is no client app for the controlled API.** The repository has no harness that calls `VictoriousBridge`, and no `androidTest`
-   sources. `api/demo` is upstream's legacy-API demo and is not in `settings.gradle`. Phases 3 to 5 (scoped grants, operations, revocation of
-   controlled work) cannot be exercised until a harness exists. Minimal specification in section 9. Phases 1, 2, 6, 7, 8, 9 need no harness.
+1. **The client app (`:harness`) has been written but has never run on a device.** It compiles, passes lint and 17 JVM unit tests (argument
+   parsing, preset safety), and its APK is debug-signed, nothing more. Treat a harness defect as possible: if a result looks wrong, check the
+   harness before blaming the service. Section 9 says how to build and use it. Phases 1, 2, 6, 7, 8, 9 do not need it.
 2. **Debug builds only.** There is no production signing key yet ([RELEASE-SIGNING.md](RELEASE-SIGNING.md)). Test the debug APK. Phase 9
    repeats the install tests with a signed release once a key exists.
 
@@ -67,7 +67,7 @@ Needs a terminal app (for example Termux). Follow [USER_MANUAL.md](USER_MANUAL.m
 
 ## 5. Phase 3 to 5: controlled API (needs the harness)
 
-All of these need the harness from section 9. Without it, mark BLOCKED, not PASS.
+All of these use the harness from section 9. If it cannot be installed or does not start, mark BLOCKED, not PASS.
 
 **Grants** (`docs/ARCHITECTURE.md`, "Authorization model")
 
@@ -147,20 +147,54 @@ All of these need the harness from section 9. Without it, mark BLOCKED, not PASS
 cosmetic findings; any item in "Known gaps" below.
 
 **Known gaps this plan does not close:** the check-to-open symlink race (documented, not fixed); no emulator or CI device farm, so every run is manual;
-cross-repository integration (DroidCommand-AI, File-Manager, VictorSuite) is separate and needs each project's own Android transport; the harness itself.
+cross-repository integration (DroidCommand-AI, File-Manager, VictorSuite) is separate and needs each project's own Android transport; the harness itself has only been compiled and unit-tested, never run.
 
-## 9. Harness specification (needed for section 5)
+## 9. The harness (`:harness`)
 
-A small Android app, **not yet written**, depending on `:bridge-sdk` only (so it exercises the same code the fleet will use):
+A small Android app (`com.victorious.shizukuv.harness`) that depends on `:bridge-sdk` only, so it exercises the same code a client app will use.
+It uses framework views only (no AndroidX or Material), declares no legacy permission, and decides nothing: it shows what the service answers.
 
-* declares the `ShizukuProvider` exactly as in [INTEGRATION.md](INTEGRATION.md);
-* buttons or a list: `requestAccess(capabilities, roots)` with checkboxes for each of the 8 capabilities and a text field for roots;
-* a generic call box: operation name (from the contract), JSON-ish args, backend (`any|adb|root`), **Run** and **Cancel**;
-* shows `ok`, status, `errorCode`, duration, request id, execution mode, and the first lines of any output;
-* a "repeat N times concurrently" option for X2, and a way to hold a long call open for R1;
-* buildable twice with different signing keys (and the same package name) for G6.
+**Status: compiled, lint clean (`:harness:lintDebug`, no issues), 17 unit tests pass (`ArgParserTest`,
+`PresetsTest`). Never installed or run on a device.** The tests cover only the pure logic (argument parsing, preset safety), not the screen,
+the Binder calls or the listeners.
 
-Results from the harness are only as good as the harness, so give it its own unit-level sanity check against the fake-service tests that already exist in `bridge-core`.
+Build and install:
+
+```
+export ANDROID_HOME=/opt/android-sdk
+./gradlew :harness:assembleDebug
+adb install -r harness/build/outputs/apk/debug/harness-debug.apk
+```
+
+The APK is signed with the committed debug key, so the Android signature check treats it as the same developer as the debug manager. It is not
+picked up by `scripts/verify-apk.sh` or `scripts/release-artifacts.sh` (they scan `manager/build/outputs/apk`) and must never be distributed.
+
+What is on screen, top to bottom:
+
+* **Service**: whether a Binder is present and the `negotiate()` answer (contract version and compatibility, server version, execution mode,
+  service backend policy, access level, grant mode and remaining time, held capabilities, file roots, number of supported operations).
+* **Request access**: a checkbox for each of the 8 scoped capabilities and a roots field (one per line or comma separated). *Request access*
+  asks the service; the approval prompt appears in ShizukuV. Legacy full access is deliberately not requestable here.
+* **Call**: a preset spinner filled with the plan's test IDs, an operation spinner, a backend spinner (`any`, `adb`, `root`), an arguments box
+  and a repeat count (1 to 50, all submitted at once for X2). Picking a preset only fills the form; nothing runs until you press **Run**. The
+  log prints the plan's expected result before the real one so you can compare. **Cancel all** cancels every in-flight call (R1). **Clear log**
+  empties the log.
+* **Log**: time, operation, status, error code, message, service time, wall time, execution mode, short request id and a summary of the data.
+
+Argument box syntax, one `key=value` per line. Values are strings unless prefixed: `#123` is an integer, `?true` and `?false` are booleans,
+`@utf8:text`, `@hex:0aff` and `@fill:A:2048` are byte arrays (the last for size-limit tests, capped at 2 MiB). Inside a string, the literal
+text `\u0000` becomes a NUL character. Strings by default matter: `settings.put value=1` must stay the string `"1"`.
+
+Safety rules for the presets, enforced by `PresetsTest`: none passes `enabled=?false` to `packages.setEnabled` (protected-package probes use
+`enabled=?true` or force-stop on a settings app, so a broken guard is harmless), none contains a destructive command, and the only delete
+targets the harness's own file. A few presets still change real state (settings `window_animation_scale`, files in Download): the restore preset
+is next to each of them.
+
+Second signing key (test G6): re-sign the built APK with another key, then uninstall and install it, for example
+`apksigner sign --ks other.keystore --out harness-other.apk harness-debug.apk`. No extra build configuration exists for this.
+
+Known harness limits: it holds results only in the on-screen log (rotation or process death clears it, so screenshot or copy before leaving);
+it does not retry; it does not implement a "hold a call open" control other than the long-running shell presets (R1, R4).
 
 ## 10. After a run
 
