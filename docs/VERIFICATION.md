@@ -18,7 +18,7 @@ that `sdkmanager` serves under that version) / CMake 3.31.6, installed with the 
 Gradle failed once on `dev.rikka.hidden:compat:4.4.0` and once on the Kotlin plugin because Maven Central answered HTTP 429 through the
 shared egress proxy; an immediate rerun succeeded without any change. No source file was modified to get these results.
 
-**Still not verified**: everything in the earlier "Not verified" lists. In particular nothing has been installed or run on a device or
+**Still not verified**: everything in the earlier "Not verified" lists. The on-device checks are specified in [DEVICE-TEST-PLAN.md](DEVICE-TEST-PLAN.md) (a plan; none of it has been run). In particular nothing has been installed or run on a device or
 emulator, and the GitHub Actions workflow has not been observed running. **Release blocker unchanged**: there is still no production
 signing key, so there is no installable release APK.
 
