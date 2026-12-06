@@ -34,3 +34,9 @@ and fails if a file named `-release.apk` is not signed with a non-debug key.
 
 If Maven Central answers HTTP 429 (shared egress), a mirror can be added through a *user-level* Gradle init script; none is
 committed to this repository.
+
+CI (and you, locally) can wrap Gradle in `bash scripts/gradle-retry.sh <gradle arguments>`. It reruns the build, up to 3 attempts 30 s apart
+(`GRADLE_RETRY_MAX`, `GRADLE_RETRY_DELAY`), **only** when the output shows a dependency download refused with HTTP 429 ("Could not
+resolve/GET/HEAD/download" plus "status code 429" or "Too Many Requests"). A test failure, a compile error, a lint failure or a 404 exits at once with
+Gradle's own status, so a retry can never hide a real failure. `bash scripts/tests/gradle-retry-test.sh` checks that behaviour with stub
+commands (no network, no SDK).

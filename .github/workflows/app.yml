@@ -28,12 +28,14 @@ jobs:
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.13113456" "cmake;3.31.6"
+      - name: Test the Gradle retry wrapper (stub gradle, no network)
+        run: bash scripts/tests/gradle-retry-test.sh
       - name: "Unit tests (bridge-core - grants, scope, startup, profiles, identity and contract consistency)"
-        run: ./gradlew :bridge-core:test --stacktrace
+        run: bash scripts/gradle-retry.sh :bridge-core:test --stacktrace
       - name: "Device-test harness (compiles, unit tests; it is a test tool and is never published)"
-        run: ./gradlew :harness:assembleDebug :harness:testDebugUnitTest --stacktrace
+        run: bash scripts/gradle-retry.sh :harness:assembleDebug :harness:testDebugUnitTest --stacktrace
       - name: Android lint
-        run: ./gradlew :manager:lintDebug :server:lintDebug :bridge-sdk:lintDebug :harness:lintDebug --continue
+        run: bash scripts/gradle-retry.sh :manager:lintDebug :server:lintDebug :bridge-sdk:lintDebug :harness:lintDebug --continue
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -61,7 +63,7 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.13113456" "cmake;3.31.6"
       - name: Debug APK (secret-free) and unsigned release APK
-        run: ./gradlew :manager:assembleDebug :manager:assembleRelease --stacktrace
+        run: bash scripts/gradle-retry.sh :manager:assembleDebug :manager:assembleRelease --stacktrace
       - name: Verify packaging (identity, ABIs, native libs, no upstream identifiers)
         run: bash scripts/verify-apk.sh
       - name: Checksums and signing labels
@@ -119,7 +121,7 @@ jobs:
             { echo "KEYSTORE_FILE=../key.jks"; echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
               echo "KEYSTORE_ALIAS=$KEYSTORE_ALIAS"; echo "KEYSTORE_ALIAS_PASSWORD=$KEYSTORE_ALIAS_PASSWORD"; } > signing.properties
           fi
-      - run: ./gradlew :manager:assembleRelease --stacktrace
+      - run: bash scripts/gradle-retry.sh :manager:assembleRelease --stacktrace
       - run: bash scripts/release-artifacts.sh
       - name: Remove signing material
         if: always()
