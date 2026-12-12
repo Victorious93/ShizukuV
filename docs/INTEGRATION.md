@@ -33,7 +33,7 @@ requirements. `ContractFixtureTest` checks the service against it; DroidCommand-
 |---|---|---|
 | droidcommand-AI | `core-shizuku/.../bridge`: contract copy, transport seam, `BridgeTool` per operation, 17 tests | JVM-tested; Android transport not written |
 | VictorSuite | `scripts/bridge-rish-doctor`, `docs/BRIDGE_RISH.md`, fake-rish test in CI | script-tested; not run against a real Bridge |
-| File-Manager (`Victorious93/File-Manager`) | `core/.../bridge/BridgeFileIo`, 12 tests, `docs/VICTORIOUS_BRIDGE.md` | JVM-tested; Android gateway/UI not wired |
+| File-Manager (`Victorious93/VictorFiles`) | `core/.../bridge/BridgeFileIo`, 12 tests, `docs/VICTORIOUS_BRIDGE.md` | JVM-tested; Android gateway/UI not wired |
 
 Cross-repository runtime verification (a real app talking to a running Bridge on a device) was **not performed**: there was no device or emulator.
 Each repo's doc contains the exact handoff. Companion changes are on branch `claude/shizukuv-complete-upgrade-0angea` in each repository; no PRs were opened.
