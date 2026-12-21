@@ -128,7 +128,7 @@ gain access to a device you do not own or to bypass another person's security.
 
 ## Victorious fleet
 
-ShizukuV is part of the [Victorious Framework](https://victorious-framework.pages.dev), a family of Android and PC tools by Don Victor. **It works standalone; fleet integrations are optional.** Related: [droidcommand-AI](https://github.com/Victorious93/droidcommand-AI), [VictorSuite](https://github.com/Victorious93/VictorSuite), [File-Manager](https://github.com/Victorious93/VictorFiles). The roster is in [victorious-fleet](https://github.com/Victorious93/victorious-fleet) and live status is in [fleet-manifest](https://github.com/Victorious93/fleet-manifest).
+ShizukuV is part of the [Victorious Framework](https://victorious-framework.pages.dev), a family of Android and PC tools by Victorious. **It works standalone; fleet integrations are optional.** Related: [droidcommand-AI](https://github.com/Victorious93/droidcommand-AI), [VictorSuite](https://github.com/Victorious93/VictorSuite), [File-Manager](https://github.com/Victorious93/VictorFiles). The roster is in [victorious-fleet](https://github.com/Victorious93/victorious-fleet) and live status is in [fleet-manifest](https://github.com/Victorious93/fleet-manifest).
 
 ## Contributing
 
