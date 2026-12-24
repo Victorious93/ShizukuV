@@ -1,0 +1,85 @@
+name: Release (production-signed, draft)
+
+# Manual only. Builds :manager:assembleRelease signed with the repository's release key and creates a DRAFT
+# GitHub release with the signed APK and SHA256SUMS. Nothing is published until the owner publishes the draft
+# on GitHub; the fleet feed (Victorious93/fleet-manifest) lists ShizukuV only after that.
+#
+# Needs the same secrets as the release-signed job in app.yml, in the "release" environment:
+# KEYSTORE (base64 of the .jks), KEYSTORE_PASSWORD, KEYSTORE_ALIAS, KEYSTORE_ALIAS_PASSWORD (docs/RELEASE-SIGNING.md).
+# Without them the run fails; it never falls back to the debug key or publishes an unsigned APK.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, e.g. v13.6.0
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Signed draft release
+    runs-on: ubuntu-latest
+    environment: release
+    timeout-minutes: 60
+    steps:
+      - name: Check the tag and branch
+        env:
+          TAG: ${{ inputs.tag }}
+          REF: ${{ github.ref }}
+          DEFAULT: ${{ github.event.repository.default_branch }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+(\.[0-9]+){0,3}([.-][A-Za-z0-9]+)*$ ]] || { echo "::error::Tag '$TAG' must look like v13.6.0"; exit 1; }
+          [ "$REF" = "refs/heads/$DEFAULT" ] || { echo "::error::Run this from the default branch ($DEFAULT), not $REF"; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # versionCode/versionName come from git history
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: SDK, NDK and CMake (versions pinned in docs/TOOLCHAIN.md)
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.13113456" "cmake;3.31.6"
+      - name: Write signing.properties (secrets required)
+        env:
+          KEYSTORE: ${{ secrets.KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS }}
+          KEYSTORE_ALIAS_PASSWORD: ${{ secrets.KEYSTORE_ALIAS_PASSWORD }}
+        run: |
+          for v in KEYSTORE KEYSTORE_PASSWORD KEYSTORE_ALIAS KEYSTORE_ALIAS_PASSWORD; do
+            [ -n "${!v}" ] || { echo "::error::Secret $v is not set (docs/RELEASE-SIGNING.md)"; exit 1; }
+          done
+          printf '%s' "$KEYSTORE" | base64 --decode > key.jks
+          { echo "KEYSTORE_FILE=../key.jks"; echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "KEYSTORE_ALIAS=$KEYSTORE_ALIAS"; echo "KEYSTORE_ALIAS_PASSWORD=$KEYSTORE_ALIAS_PASSWORD"; } > signing.properties
+      - name: Unit tests
+        run: bash scripts/gradle-retry.sh :bridge-core:test --stacktrace
+      - name: Build the signed release
+        run: bash scripts/gradle-retry.sh :manager:assembleRelease --stacktrace
+      - name: Remove signing material
+        if: always()
+        run: rm -f key.jks signing.properties
+      - name: Verify packaging
+        run: bash scripts/verify-apk.sh
+      - name: Checksums (refuses a release APK that is not signed with a non-debug key)
+        run: bash scripts/release-artifacts.sh
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          shopt -s nullglob
+          apks=(out/artifacts/shizukuv-*-release.apk)
+          [ "${#apks[@]}" -eq 1 ] || { echo "::error::Expected one signed release APK, found ${#apks[@]}"; exit 1; }
+          gh release create "$TAG" "${apks[0]}" out/artifacts/SHA256SUMS \
+            --draft --target "$GITHUB_SHA" --title "ShizukuV $TAG" --generate-notes

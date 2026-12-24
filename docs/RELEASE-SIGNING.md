@@ -82,6 +82,14 @@ check `BUILD-INFO.txt` in the `shizukuv-release` artifact for `signing: SIGNED`.
 environment, since anyone who can run that job can sign with the key. The job removes `key.jks` and `signing.properties` at the end
 (`if: always()`).
 
+## 3b. Make a GitHub release (draft)
+
+`.github/workflows/release.yml` (Actions, "Release (production-signed, draft)", Run workflow, on `master`) builds the signed
+release with the same `release` environment secrets, runs `verify-apk.sh` and `release-artifacts.sh`, and creates a **draft**
+GitHub release with the APK and `SHA256SUMS`. It fails if any secret is missing or the APK is not signed with a non-debug key.
+Nothing is public until you publish the draft. Once published, the fleet feed (Victorious93/fleet-manifest) picks it up within
+about an hour and VictorLaunch can offer ShizukuV on Install / Update. [Not run yet: no release key is configured.]
+
 ## 4. Before you distribute
 
 1. The on-device checks in [VERIFICATION.md](VERIFICATION.md) ("NOT done") have not been performed by anyone. A signed APK of
