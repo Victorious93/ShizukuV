@@ -138,3 +138,7 @@ Issues and pull requests are welcome. Please describe what you changed and why, 
 
 Apache License 2.0, see [LICENSE](LICENSE). Copyright of the original work remains with RikkaApps / RikkaW and the Shizuku
 contributors. The text of the upstream branding restrictions is quoted above, unchanged.
+
+## Security checks
+
+`.github/workflows/security-scan.yml` scans for committed secrets (gitleaks, full git history) and known-vulnerable dependencies (osv-scanner, plus direct Gradle dependencies) on every pull request, on pushes to `master` and weekly. It is report-only: findings show as warnings and in the run summary, with secret values redacted, and never block a merge.
